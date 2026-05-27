@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-theme="dark" data-lang="zh">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GreenChain</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+<style>
+:root{--gr:#00e5a0;--gr2:#00c97a;--bl:#0af0ff;--yl:#f5c842;--rd:#ff4d6d;--pu:#c084fc;--em:#34d399;}
+[data-theme=dark]{--bg:#07090f;--sf:#0d1520;--sf2:#111d2e;--bd:#1e3a5f;--tx:#c8ddf5;--mu:#567899;--cb:#0d1520;--ib:#111d2e;}
+[data-theme=light]{--bg:#eef2f7;--sf:#fff;--sf2:#e8f0f9;--bd:#c8d8eb;--tx:#1a2a3c;--mu:#6888a8;--cb:#fff;--ib:#eef2f7;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--tx);font-family:'Noto Sans TC',sans-serif;min-height:100vh;transition:background .25s,color .25s;}
+[data-theme=dark] body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--bd) 1px,transparent 1px),linear-gradient(90deg,var(--bd) 1px,transparent 1px);background-size:48px 48px;opacity:.15;pointer-events:none;z-index:0;}
+
+/* ── screen manager ── */
+.scr{display:none;position:relative;z-index:1;min-height:100vh;}
+.scr.on{display:flex;flex-direction:column;}
+
+/* ══════ LOGIN ══════ */
+#s-login{align-items:center;justify-content:center;padding:24px;}
+.lw{width:100%;max-width:480px;}
+.l-brand{text-align:center;margin-bottom:36px;}
+.l-icon{width:68px;height:68px;background:linear-gradient(135deg,var(--gr),var(--bl));border-radius:18px;display:inline-flex;align-items:center;justify-content:center;font-size:34px;margin-bottom:12px;box-shadow:0 0 40px rgba(0,229,160,.2);}
+.l-title{font-family:'Space Mono',monospace;font-size:26px;font-weight:700;}
+.l-sub{font-size:12px;color:var(--mu);margin-top:4px;}
+
+/* tabs */
+.auth-tabs{display:flex;border-bottom:1px solid var(--bd);margin-bottom:20px;}
+.auth-tab{flex:1;padding:10px;background:none;border:none;font-family:'Space Mono',monospace;font-size:12px;color:var(--mu);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;}
+.auth-tab.on{color:var(--gr);border-bottom-color:var(--gr);}
+.auth-pane{display:none;}
+.auth-pane.on{display:block;}
+
+.card{background:var(--cb);border:1px solid var(--bd);border-radius:14px;padding:20px;margin-bottom:14px;}
+.fi{margin-bottom:12px;}
+.fl{display:block;font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;}
+input.inp,select.sel{width:100%;background:var(--ib);border:1px solid var(--bd);border-radius:8px;color:var(--tx);font-family:'Space Mono',monospace;font-size:12px;padding:9px 12px;outline:none;transition:border-color .2s;}
+input.inp:focus,select.sel:focus{border-color:var(--gr);}
+select.sel option{background:var(--sf);}
+
+/* role selector grid */
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px;}
+.rc{background:var(--sf2);border:2px solid var(--bd);border-radius:12px;padding:14px;cursor:pointer;transition:all .2s;text-align:center;}
+.rc:hover{transform:translateY(-2px);}
+.rc.on{border-color:var(--gr);background:rgba(0,229,160,.06);}
+.rc .ri{font-size:28px;margin-bottom:6px;}
+.rc .rn{font-weight:700;font-size:13px;}
+.rc .rd{font-size:10px;color:var(--mu);margin-top:3px;line-height:1.4;}
+.rc .rb{display:flex;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap;}
+.tag{font-family:'Space Mono',monospace;font-size:9px;padding:2px 7px;border-radius:4px;}
+.tag-c{background:rgba(0,229,160,.1);color:var(--gr);border:1px solid rgba(0,229,160,.2);}
+.tag-e{background:rgba(245,200,66,.1);color:var(--yl);border:1px solid rgba(245,200,66,.2);}
+.tag-v{background:rgba(192,132,252,.1);color:var(--pu);border:1px solid rgba(192,132,252,.2);}
+.perm-badge{font-family:'Space Mono',monospace;font-size:9px;padding:2px 7px;border-radius:4px;margin-top:4px;display:inline-block;}
+.perm-validator{background:rgba(192,132,252,.12);color:var(--pu);}
+.perm-trader{background:rgba(10,240,255,.1);color:var(--bl);}
+
+.btn{width:100%;padding:11px;border:none;border-radius:9px;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:1px;transition:all .2s;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn-gr{background:linear-gradient(135deg,var(--gr),var(--gr2));color:#000;}
+.btn-gr:not(:disabled):hover{opacity:.88;transform:translateY(-1px);}
+.btn-yl{background:linear-gradient(135deg,var(--yl),#e08a1a);color:#000;margin-top:6px;}
+.btn-yl:not(:disabled):hover{opacity:.88;transform:translateY(-1px);}
+.btn-out{background:transparent;border:1px solid var(--bd);color:var(--tx);}
+.btn-out:hover{border-color:var(--gr);color:var(--gr);}
+.btn-sm{width:auto;padding:5px 14px;font-size:10px;}
+
+.msg{padding:10px 14px;border-radius:8px;font-family:'Space Mono',monospace;font-size:11px;margin-top:8px;display:none;line-height:1.6;}
+.msg-ok{background:rgba(0,229,160,.08);border:1px solid rgba(0,229,160,.3);color:var(--gr);}
+.msg-err{background:rgba(255,77,109,.08);border:1px solid rgba(255,77,109,.3);color:var(--rd);}
+.msg-warn{background:rgba(245,200,66,.08);border:1px solid rgba(245,200,66,.3);color:var(--yl);}
+
+.ctrls{display:flex;justify-content:center;gap:8px;margin-bottom:18px;}
+.cbtn{background:var(--sf);border:1px solid var(--bd);border-radius:7px;color:var(--mu);font-size:11px;padding:5px 12px;cursor:pointer;font-family:'Space Mono',monospace;transition:all .2s;}
+.cbtn:hover,.cbtn.on{border-color:var(--gr);color:var(--gr);}
+
+/* demo accounts hint */
+.demo-hint{font-family:'Space Mono',monospace;font-size:10px;color:var(--mu);background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:10px 14px;margin-top:12px;line-height:1.8;}
+.demo-row{display:flex;gap:8px;align-items:center;cursor:pointer;transition:color .15s;}
+.demo-row:hover{color:var(--gr);}
+
+/* ══════ MAIN APP ══════ */
+#s-app{flex-direction:column;}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 22px;border-bottom:1px solid var(--bd);background:rgba(7,9,15,.88);backdrop-filter:blur(14px);position:sticky;top:0;z-index:100;transition:background .25s;}
+[data-theme=light] header{background:rgba(238,242,247,.92);}
+.hl{display:flex;align-items:center;gap:10px;}
+.hlogo{width:30px;height:30px;background:linear-gradient(135deg,var(--gr),var(--bl));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;}
+.htitle{font-family:'Space Mono',monospace;font-size:15px;font-weight:700;}
+.hr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.hbadge{display:flex;align-items:center;gap:6px;background:var(--sf);border:1px solid var(--bd);border-radius:7px;padding:5px 11px;font-family:'Space Mono',monospace;font-size:10px;}
+.live{width:7px;height:7px;border-radius:50%;background:var(--gr);box-shadow:0 0 7px var(--gr);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.25;}}
+.bchip{font-family:'Space Mono',monospace;font-size:11px;padding:5px 10px;border-radius:6px;font-weight:700;}
+.bchip-c{background:rgba(0,229,160,.1);color:var(--gr);border:1px solid rgba(0,229,160,.2);}
+.bchip-e{background:rgba(245,200,66,.1);color:var(--yl);border:1px solid rgba(245,200,66,.2);}
+.ptag{display:inline-flex;align-items:center;gap:5px;background:rgba(245,200,66,.1);border:1px solid rgba(245,200,66,.25);color:var(--yl);font-family:'Space Mono',monospace;font-size:10px;padding:3px 9px;border-radius:4px;}
+.pdot{width:6px;height:6px;border-radius:50%;background:var(--yl);animation:blink 1.4s infinite;}
+.ibtn{background:var(--sf);border:1px solid var(--bd);border-radius:7px;padding:6px 10px;cursor:pointer;font-size:13px;color:var(--tx);transition:border-color .2s;}
+.ibtn:hover{border-color:var(--gr);}
+
+/* layout */
+.body{display:grid;grid-template-columns:260px 1fr 290px;flex:1;height:calc(100vh - 61px);overflow:hidden;}
+.pnl{overflow-y:auto;padding:18px;}
+.pnl-l{border-right:1px solid var(--bd);}
+.pnl-r{border-left:1px solid var(--bd);}
+
+.sec{margin-bottom:18px;}
+.stitle{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.srow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.sbox{background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:12px;text-align:center;}
+.sval{font-family:'Space Mono',monospace;font-size:19px;font-weight:700;}
+.slbl{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.8px;margin-top:2px;}
+
+/* tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--bd);margin-bottom:16px;overflow-x:auto;}
+.tbtn{padding:7px 13px;background:none;border:none;font-family:'Space Mono',monospace;font-size:11px;color:var(--mu);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:all .2s;}
+.tbtn.on{color:var(--gr);border-bottom-color:var(--gr);}
+.tpane{display:none;}
+.tpane.on{display:block;}
+
+/* blocks */
+.bfeed,.txlog{display:flex;flex-direction:column;gap:8px;}
+.bcard{background:var(--cb);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;cursor:pointer;transition:border-color .2s;animation:up .3s ease;}
+.bcard:hover{border-color:var(--gr);}
+@keyframes up{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+.bh{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;}
+.bnum{font-family:'Space Mono',monospace;font-size:14px;font-weight:700;color:var(--gr);}
+.bby{font-family:'Space Mono',monospace;font-size:10px;padding:2px 8px;border-radius:4px;background:rgba(0,229,160,.08);color:var(--gr);border:1px solid rgba(0,229,160,.18);}
+.bhash{font-family:'Space Mono',monospace;font-size:9px;color:var(--mu);margin-bottom:7px;word-break:break-all;}
+.btags{display:flex;gap:5px;flex-wrap:wrap;}
+.bt{font-family:'Space Mono',monospace;font-size:9px;padding:2px 7px;border-radius:3px;}
+.bt-c{background:rgba(0,229,160,.07);color:var(--gr);border:1px solid rgba(0,229,160,.15);}
+.bt-e{background:rgba(245,200,66,.07);color:var(--yl);border:1px solid rgba(245,200,66,.15);}
+.bt-t{background:rgba(10,240,255,.06);color:var(--bl);border:1px solid rgba(10,240,255,.12);}
+.bt-m{font-size:9px;color:var(--mu);margin-left:auto;}
+
+/* tx items */
+.txi{display:flex;align-items:flex-start;gap:9px;background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;font-family:'Space Mono',monospace;font-size:10px;animation:up .3s ease;}
+.txd{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:2px;}
+.txd-c{background:var(--gr);}
+.txd-e{background:var(--yl);}
+.txb{flex:1;min-width:0;}
+.txr{color:var(--tx);margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.txm{color:var(--mu);font-size:9px;}
+.txa{font-weight:700;flex-shrink:0;}
+.txa-c{color:var(--gr);}
+.txa-e{color:var(--yl);}
+
+/* wallet table */
+.wtbl{width:100%;border-collapse:collapse;}
+.wtbl th{font-family:'Space Mono',monospace;font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:.8px;padding:7px 9px;text-align:left;border-bottom:1px solid var(--bd);}
+.wtbl td{padding:8px 9px;font-family:'Space Mono',monospace;font-size:10px;border-bottom:1px solid rgba(30,58,95,.4);}
+.wtbl tr:hover td{background:var(--sf2);}
+.td-a{color:var(--bl);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.td-c{color:var(--gr);}
+.td-e{color:var(--yl);}
+.td-r{font-size:9px;color:var(--mu);}
+
+/* energy cards */
+.egrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.ec{background:var(--sf2);border:2px solid var(--bd);border-radius:10px;padding:10px 8px;cursor:pointer;text-align:center;transition:all .2s;}
+.ec:hover{border-color:var(--yl);}
+.ec.on{border-color:var(--yl);background:rgba(245,200,66,.06);}
+.ec .ei{font-size:22px;margin-bottom:4px;}
+.ec .en{font-size:11px;font-weight:700;}
+.ec .ef{font-size:9px;color:var(--mu);margin-top:2px;}
+
+/* mine */
+.mine-btn{width:100%;padding:16px;border:2px solid var(--gr);border-radius:11px;background:linear-gradient(135deg,rgba(0,229,160,.07),rgba(10,240,255,.04));color:var(--gr);font-family:'Space Mono',monospace;font-size:15px;font-weight:700;letter-spacing:1.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;transition:all .2s;margin-bottom:10px;}
+.mine-btn:hover:not(:disabled){background:rgba(0,229,160,.13);box-shadow:0 0 22px rgba(0,229,160,.18);transform:translateY(-1px);}
+.mine-btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+.mine-btn.go{border-color:var(--yl);color:var(--yl);animation:mp .8s ease infinite;}
+@keyframes mp{0%,100%{box-shadow:0 0 0 rgba(245,200,66,0);}50%{box-shadow:0 0 18px rgba(245,200,66,.28);}}
+.mspin{display:inline-block;}
+.mine-btn.go .mspin{animation:sp .4s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.rw-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.rwo{background:var(--sf2);border:2px solid var(--bd);border-radius:8px;padding:9px;cursor:pointer;text-align:center;transition:all .2s;font-size:11px;font-family:'Space Mono',monospace;}
+.rwo:hover{border-color:var(--gr);}
+.rwo.on{border-color:var(--gr);background:rgba(0,229,160,.05);}
+.rwo.eon.on{border-color:var(--yl);background:rgba(245,200,66,.05);}
+.rwo .ri{font-size:18px;display:block;margin-bottom:3px;}
+.rwo .rl{color:var(--mu);}
+
+.mprog{display:none;margin-bottom:10px;}
+.mpt{display:flex;justify-content:space-between;font-family:'Space Mono',monospace;font-size:10px;color:var(--mu);margin-bottom:4px;}
+.mtrack{height:5px;background:var(--bd);border-radius:3px;overflow:hidden;}
+.mfill{height:100%;background:linear-gradient(90deg,var(--gr),var(--bl));transition:width .08s linear;}
+
+.mresult{display:none;margin-bottom:10px;}
+.rbox{background:linear-gradient(135deg,rgba(0,229,160,.07),rgba(245,200,66,.04));border:1px solid rgba(0,229,160,.22);border-radius:10px;padding:13px;animation:pop .3s cubic-bezier(.175,.885,.32,1.275);}
+@keyframes pop{from{opacity:0;transform:scale(.92);}to{opacity:1;transform:scale(1);}}
+
+.mhint{font-family:'Space Mono',monospace;font-size:10px;color:var(--mu);text-align:center;margin-bottom:8px;}
+.mbar{height:4px;background:var(--bd);border-radius:2px;overflow:hidden;margin-bottom:8px;}
+.mbar-fill{height:100%;background:linear-gradient(90deg,var(--gr),var(--bl));transition:width .5s ease;}
+
+/* fee preview */
+.fee-preview{font-family:'Space Mono',monospace;font-size:10px;color:var(--mu);padding:8px 10px;background:var(--sf2);border-radius:7px;margin-bottom:10px;display:none;}
+
+/* energy purchase info */
+.einfo{font-family:'Space Mono',monospace;font-size:10px;color:var(--mu);padding:8px 10px;background:var(--sf2);border-radius:7px;margin-bottom:10px;display:none;line-height:1.7;}
+
+/* locked overlay for non-permitted features */
+.locked{position:relative;pointer-events:none;opacity:.4;}
+.locked::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:24px;}
+
+/* user info card */
+.user-card{background:linear-gradient(135deg,rgba(0,229,160,.06),rgba(10,240,255,.04));border:1px solid rgba(0,229,160,.2);border-radius:10px;padding:14px;margin-bottom:14px;}
+.uc-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.uc-icon{font-size:28px;}
+.uc-name{font-weight:700;font-size:14px;}
+.uc-role{font-size:11px;color:var(--mu);}
+.uc-bals{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.uc-bal{background:var(--sf2);border-radius:7px;padding:9px;text-align:center;}
+.uc-bval{font-family:'Space Mono',monospace;font-size:15px;font-weight:700;}
+.uc-blbl{font-size:9px;color:var(--mu);margin-top:2px;}
+
+/* ability pills */
+.abilities{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.abil{font-family:'Space Mono',monospace;font-size:9px;padding:2px 8px;border-radius:4px;background:rgba(10,240,255,.08);color:var(--bl);border:1px solid rgba(10,240,255,.15);}
+
+@media(max-width:1080px){.body{grid-template-columns:220px 1fr 260px;}}
+@media(max-width:840px){.body{grid-template-columns:1fr;}.pnl-l,.pnl-r{display:none;}}
+</style>
+<script src="/static/js/icons.js"></script>
+<style>.gc-icon{display:inline-block;vertical-align:middle;flex-shrink:0;}</style>
+</head>
+<body>
+
+<!-- ══════════ LOGIN ══════════ -->
+<div id="s-login" class="scr on">
+  <div class="lw">
+    <div class="l-brand">
+      <div class="l-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+      <div class="l-title">GreenChain</div>
+      <div class="l-sub" data-zh="碳權 × 電能交易鏈 ｜ PoA 零耗電共識" data-en="Carbon × Energy Exchange ｜ Zero-Energy PoA Consensus">碳權 × 電能交易鏈 ｜ PoA 零耗電共識</div>
+    </div>
+
+    <div class="ctrls">
+      <button class="cbtn on" id="lz" onclick="setLang('zh')">中文</button>
+      <button class="cbtn"    id="le" onclick="setLang('en')">English</button>
+      <button class="cbtn"    id="lt" onclick="toggleTheme()"><span id="lt-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> <span data-zh="淺色" data-en="Light">淺色</span></button>
+    </div>
+
+    <div class="card">
+      <div class="auth-tabs">
+        <button class="auth-tab on" onclick="switchAuth('login')"><span data-zh="登入" data-en="Login">登入</span></button>
+        <button class="auth-tab"    onclick="switchAuth('register')"><span data-zh="建立帳號" data-en="Register">建立帳號</span></button>
+      </div>
+
+      <!-- LOGIN PANE -->
+      <div class="auth-pane on" id="ap-login">
+        <div class="fi"><label class="fl" data-zh="帳號" data-en="Username">帳號</label><input class="inp" id="l-user" placeholder="username" autocomplete="username"></div>
+        <div class="fi"><label class="fl" data-zh="密碼" data-en="Password">密碼</label><input class="inp" id="l-pw" type="password" placeholder="password" autocomplete="current-password"></div>
+        <button class="btn btn-gr" onclick="doLogin()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg> <span data-zh="登入" data-en="Login">登入</span></button>
+        <div class="msg msg-err" id="l-err"></div>
+      </div>
+
+      <!-- REGISTER PANE -->
+      <div class="auth-pane" id="ap-register">
+        <div class="fi"><label class="fl" data-zh="帳號" data-en="Username">帳號</label><input class="inp" id="r-user" placeholder="username (min 3 chars)"></div>
+        <div class="fi"><label class="fl" data-zh="密碼" data-en="Password">密碼</label><input class="inp" id="r-pw" type="password" placeholder="password (min 4 chars)"></div>
+        <div class="fi"><label class="fl" data-zh="顯示名稱" data-en="Display Name">顯示名稱</label><input class="inp" id="r-name" placeholder="Your name"></div>
+        <div class="fi">
+          <label class="fl" data-zh="選擇職業" data-en="Choose Role">選擇職業</label>
+          <div class="role-grid" id="reg-role-grid"></div>
+        </div>
+        <button class="btn btn-gr" onclick="doRegister()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg> <span data-zh="建立並登入" data-en="Create & Login">建立並登入</span></button>
+        <div class="msg msg-err" id="r-err"></div>
+      </div>
+    </div>
+
+    <!-- demo hint -->
+    <div class="demo-hint">
+      <div style="color:var(--gr);font-weight:700;margin-bottom:6px" data-zh="<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg> 示範帳號（點擊自動填入）" data-en="Demo Accounts (click to autofill)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg> 示範帳號（點擊自動填入）</div>
+      <div class="demo-row" onclick="fillDemo('alice','alice123')">alice / alice123 — <span data-zh="電力公司" data-en="Power Co.">電力公司</span></div>
+      <div class="demo-row" onclick="fillDemo('bob','bob123')">bob / bob123 — <span data-zh="碳權交易商" data-en="Carbon Trader">碳權交易商</span></div>
+      <div class="demo-row" onclick="fillDemo('charlie','charlie123')">charlie / charlie123 — <span data-zh="工廠" data-en="Factory">工廠</span></div>
+      <div class="demo-row" onclick="fillDemo('diana','diana123')">diana / diana123 — <span data-zh="再生能源廠" data-en="Renewable Plant">再生能源廠</span></div>
+      <div class="demo-row" onclick="fillDemo('miner1','miner123')">miner1 / miner123 — <span data-zh="驗證節點（可挖礦）" data-en="Validator (can mine)">驗證節點（可挖礦）</span></div>
+      <div class="demo-row" onclick="fillDemo('admin','admin123')">admin / admin123 — <span data-zh="監管機構（可發幣）" data-en="Regulator (can mint)">監管機構（可發幣）</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MAIN APP ══════════ -->
+<div id="s-app" class="scr">
+
+  <header>
+    <div class="hl">
+      <div class="hlogo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+      <div class="htitle">GreenChain</div>
+      <div class="hbadge"><span class="live"></span><span id="h-node">{{ node_id }}</span></div>
+    </div>
+    <div class="hr">
+      <div class="hbadge" id="h-role-badge" style="display:none">
+        <span id="h-role-icon"></span>&nbsp;<span id="h-role-name"></span>
+      </div>
+      <span class="bchip bchip-c"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg> <span id="h-carbon">—</span></span>
+      <span class="bchip bchip-e"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> <span id="h-energy">—</span></span>
+      <div class="ptag"><span class="pdot"></span><span id="h-pending">0</span></div>
+      <button class="ibtn" onclick="toggleTheme()" id="theme-ibtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"/><path d="M12 2v20"/><path d="M12 12 2.5 7.5"/><path d="M12 12 2.5 16.5"/><path d="m12 12 9.5-4.5"/><path d="m12 12 9.5 4.5"/></svg></button>
+      <button class="ibtn" onclick="toggleLang()" id="h-lang">EN</button>
+      <button class="ibtn" onclick="doLogout()" title="Logout"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+    </div>
+  </header>
+
+  <div class="body">
+
+    <!-- ── LEFT ── -->
+    <div class="pnl pnl-l">
+
+      <!-- 我的帳戶 -->
+      <div class="sec">
+        <div class="stitle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg> <span data-zh="我的帳戶" data-en="My Account">我的帳戶</span></div>
+        <div class="user-card" id="user-card">
+          <div class="uc-top">
+            <span class="uc-icon" id="uc-icon">—</span>
+            <div><div class="uc-name" id="uc-name">—</div><div class="uc-role" id="uc-role">—</div></div>
+          </div>
+          <div class="uc-bals">
+            <div class="uc-bal"><div class="uc-bval" style="color:var(--gr)" id="uc-carbon">0</div><div class="uc-blbl">CARBON</div></div>
+            <div class="uc-bal"><div class="uc-bval" style="color:var(--yl)" id="uc-energy">0</div><div class="uc-blbl">ENERGY</div></div>
+          </div>
+          <div class="abilities" id="uc-abilities"></div>
+        </div>
+      </div>
+
+      <!-- 網路統計 -->
+      <div class="sec">
+        <div class="stitle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg> <span data-zh="網路統計" data-en="Network Stats">網路統計</span></div>
+        <div class="srow">
+          <div class="sbox"><div class="sval" id="s-blk">0</div><div class="slbl" data-zh="區塊" data-en="Blocks">區塊</div></div>
+          <div class="sbox"><div class="sval" id="s-pnd">0</div><div class="slbl" data-zh="待打包" data-en="Pending">待打包</div></div>
+          <div class="sbox"><div class="sval" style="color:var(--gr);font-size:14px" id="s-tc">0</div><div class="slbl">CARBON</div></div>
+          <div class="sbox"><div class="sval" style="color:var(--yl);font-size:14px" id="s-te">0</div><div class="slbl">ENERGY</div></div>
+        </div>
+      </div>
+
+      <!-- 電力採購（電力公司/工廠/能源廠可見） -->
+      <div class="sec" id="sec-energy" style="display:none">
+        <div class="stitle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg> <span data-zh="採購電能" data-en="Buy Energy">採購電能</span></div>
+        <div class="card">
+          <div class="fi">
+            <label class="fl" data-zh="能源種類" data-en="Energy Type">能源種類</label>
+            <div class="egrid" id="etype-grid"></div>
+          </div>
+          <div class="fi">
+            <label class="fl" data-zh="採購量 (kWh)" data-en="Amount (kWh)">採購量 (kWh)</label>
+            <input class="inp" id="e-amt" type="number" value="100" min="1" oninput="updateEnergyInfo()">
+          </div>
+          <div class="fi">
+            <label class="fl" data-zh="賣方錢包" data-en="Seller Wallet">賣方錢包</label>
+            <select class="sel" id="e-seller"><option value="">— <span data-zh="選擇" data-en="Select">選擇</span> —</option></select>
+          </div>
+          <div class="einfo" id="einfo"></div>
+          <button class="btn btn-yl" onclick="purchaseEnergy()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> <span data-zh="立即採購" data-en="Purchase Now">立即採購</span></button>
+          <div class="msg msg-ok" id="e-ok"></div>
+          <div class="msg msg-err" id="e-err"></div>
+        </div>
+      </div>
+
+    </div><!-- /left -->
+
+    <!-- ── CENTER ── -->
+    <div class="pnl">
+      <div class="tabs">
+        <button class="tbtn on" onclick="stab('send',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg> <span data-zh="發交易" data-en="Send TX">發交易</span></button>
+        <button class="tbtn"    onclick="stab('chain',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg> <span data-zh="區塊" data-en="Chain">區塊</span></button>
+        <button class="tbtn"    onclick="stab('txlog',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg> <span data-zh="交易" data-en="TXs">交易</span></button>
+        <button class="tbtn"    onclick="stab('wallets',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg> <span data-zh="錢包" data-en="Wallets">錢包</span></button>
+        <button class="tbtn" id="tab-mint-btn" style="display:none" onclick="stab('mint',this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg> Mint</button>
+      </div>
+
+      <!-- SEND -->
+      <div class="tpane on" id="tp-send">
+        <div class="card">
+          <div class="stitle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg> <span data-zh="發送交易" data-en="Send Transaction">發送交易</span></div>
+          <div class="fi">
+            <label class="fl" data-zh="接收方" data-en="To">接收方</label>
+            <select class="sel" id="tx-to-sel" onchange="syncInput('tx-to-sel','tx-to-inp')">
+              <option value="">— <span data-zh="選擇錢包" data-en="Select wallet">選擇錢包</span> —</option>
+            </select>
+            <input class="inp" id="tx-to-inp" placeholder="或手動輸入地址..." style="margin-top:6px" oninput="document.getElementById('tx-to-sel').value=''">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="fi">
+              <label class="fl" data-zh="代幣" data-en="Token">代幣</label>
+              <select class="sel" id="tx-tok" onchange="updateFee()">
+                <option value="CARBON"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg> CARBON</option>
+                <option value="ENERGY"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> ENERGY</option>
+              </select>
+            </div>
+            <div class="fi">
+              <label class="fl" data-zh="數量" data-en="Amount">數量</label>
+              <input class="inp" id="tx-amt" type="number" min="0.01" step="0.01" placeholder="0.00" oninput="updateFee()">
+            </div>
+          </div>
+          <div class="fi">
+            <label class="fl" data-zh="備註" data-en="Memo">備註</label>
+            <input class="inp" id="tx-memo" placeholder="說明（選填）">
+          </div>
+          <div class="fee-preview" id="fee-prev">
+            <span data-zh="手續費" data-en="Fee">手續費</span>: <span id="fp-fee" style="color:var(--yl)">—</span>
+            &nbsp;|&nbsp;<span data-zh="合計扣除" data-en="Total deducted">合計扣除</span>: <span id="fp-tot">—</span>
+          </div>
+          <button class="btn btn-gr" onclick="sendTx()"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><polygon points="5 3 19 12 5 21 5 3"/></svg> <span data-zh="廣播交易" data-en="Broadcast TX">廣播交易</span></button>
+          <div class="msg msg-ok" id="tx-ok"></div>
+          <div class="msg msg-err" id="tx-err"></div>
+        </div>
+      </div>
+
+      <!-- CHAIN -->
+      <div class="tpane" id="tp-chain">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <span style="font-family:'Space Mono',monospace;font-size:11px;color:var(--mu)"><span id="clen">0</span> <span data-zh="個區塊" data-en="blocks">個區塊</span></span>
+          <div id="cv-badge"></div>
+        </div>
+        <div class="bfeed" id="bfeed"></div>
+      </div>
+
+      <!-- TXLOG -->
+      <div class="tpane" id="tp-txlog">
+        <div style="margin-bottom:10px;font-family:'Space Mono',monospace;font-size:10px;color:var(--mu)" data-zh="即時交易紀錄（最近 50 筆）" data-en="Live TX feed (last 50)">即時交易紀錄（最近 50 筆）</div>
+        <div class="txlog" id="txlog"></div>
+      </div>
+
+      <!-- WALLETS -->
+      <div class="tpane" id="tp-wallets">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--mu)" data-zh="持倉排行" data-en="Holdings Ranking">持倉排行</span>
+          <button class="btn btn-out btn-sm" onclick="loadWallets()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
+        </div>
+        <table class="wtbl">
+          <thead><tr>
+            <th>#</th><th data-zh="名稱" data-en="Name">名稱</th>
+            <th data-zh="職業" data-en="Role">職業</th>
+            <th><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></th><th><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></th>
+          </tr></thead>
+          <tbody id="wtbody"></tbody>
+        </table>
+      </div>
+
+      <!-- MINT (admin only) -->
+      <div class="tpane" id="tp-mint">
+        <div class="card">
+          <div class="stitle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg> <span data-zh="發放代幣（監管機構）" data-en="Mint Tokens (Admin)">發放代幣（監管機構）</span></div>
+          <div class="fi">
+            <label class="fl" data-zh="目標錢包" data-en="Target Wallet">目標錢包</label>
+            <select class="sel" id="mt-sel" onchange="syncInput('mt-sel','mt-inp')"><option value="">—</option></select>
+            <input class="inp" id="mt-inp" placeholder="或手動輸入..." style="margin-top:6px">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="fi"><label class="fl">CARBON</label><input class="inp" id="mt-c" type="number" value="500"></div>
+            <div class="fi"><label class="fl">ENERGY</label><input class="inp" id="mt-e" type="number" value="200"></div>
+          </div>
+          <button class="btn btn-yl" onclick="mintTokens()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg> <span data-zh="發放代幣" data-en="Mint">發放代幣</span></button>
+          <div class="msg msg-ok" id="mt-ok"></div>
+        </div>
+      </div>
+
+    </div><!-- /center -->
+
+    <!-- ── RIGHT ── -->
+    <div class="pnl pnl-r">
+
+      <div class="sec">
+        <div class="stitle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="m14.531 12.469-5.601 5.601a5 5 0 1 1-7.07-7.07l5.6-5.602L14.531 12.47Z"/><path d="m15.686 4.314-1.172 1.172 3.414 3.414 1.172-1.172c.78-.78.78-2.047 0-2.829l-.585-.585a2 2 0 0 0-2.829 0Z"/><path d="m11.5 7.5 2 2"/></svg> <span data-zh="挖礦" data-en="Mining">挖礦</span></div>
+
+        <!-- mempool -->
+        <div style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+            <span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--mu)">MEMPOOL</span>
+            <span class="ptag"><span class="pdot"></span><span id="mp-cnt">0</span> TX</span>
+          </div>
+          <div class="mbar"><div class="mbar-fill" id="mp-bar" style="width:0%"></div></div>
+          <div class="mhint" id="mp-hint" data-zh="先發送交易再挖礦" data-en="Send transactions first">先發送交易再挖礦</div>
+        </div>
+
+        <!-- validator/regulator only -->
+        <div id="mine-zone">
+          <div class="fi">
+            <label class="fl" data-zh="授權節點" data-en="Authority Node">授權節點</label>
+            <select class="sel" id="mine-auth">
+              {% for a in ['Node-Alpha','Node-Beta','Node-Gamma'] %}
+              <option value="{{ a }}" {% if a == node_id %}selected{% endif %}>{{ a }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="fi">
+            <label class="fl" data-zh="選擇獎勵幣種" data-en="Reward Token">選擇獎勵幣種</label>
+            <div class="rw-grid">
+              <div class="rwo on" id="rw-c" onclick="selRw('CARBON')"><span class="ri"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span><span class="rl">CARBON</span><div style="font-size:9px;color:var(--gr);margin-top:2px">+10</div></div>
+              <div class="rwo eon" id="rw-e" onclick="selRw('ENERGY')"><span class="ri"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span><span class="rl">ENERGY</span><div style="font-size:9px;color:var(--yl);margin-top:2px">+10</div></div>
+            </div>
+          </div>
+
+          <div class="mprog" id="mprog">
+            <div class="mpt"><span id="mstep">...</span><span id="mpct">0%</span></div>
+            <div class="mtrack"><div class="mfill" id="mfill" style="width:0%"></div></div>
+          </div>
+          <div class="mresult" id="mresult"><div class="rbox" id="rbox"></div></div>
+
+          <button class="mine-btn" id="mine-btn" onclick="startMine()">
+            <span class="mspin" id="mspin"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="m14.531 12.469-5.601 5.601a5 5 0 1 1-7.07-7.07l5.6-5.602L14.531 12.47Z"/><path d="m15.686 4.314-1.172 1.172 3.414 3.414 1.172-1.172c.78-.78.78-2.047 0-2.829l-.585-.585a2 2 0 0 0-2.829 0Z"/><path d="m11.5 7.5 2 2"/></svg></span>
+            <span id="mlabel" data-zh="開始挖礦" data-en="Start Mining">開始挖礦</span>
+          </button>
+        </div>
+
+        <!-- non-validator notice -->
+        <div id="mine-locked" style="display:none">
+          <div class="msg msg-warn" style="display:block" data-zh="只有 驗證節點 或 監管機構 可以挖礦" data-en="Only Validator or Regulator can mine"> 只有 驗證節點 或 監管機構 可以挖礦</div>
+        </div>
+      </div>
+
+      <!-- 鏈狀態 -->
+      <div class="sec">
+        <div class="stitle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> <span data-zh="鏈狀態" data-en="Chain Status">鏈狀態</span></div>
+        <div class="card" style="font-family:'Space Mono',monospace;font-size:10px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--mu)" data-zh="共識" data-en="Consensus">共識</span><span style="color:var(--gr)">PoA Round-Robin</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--mu)" data-zh="手續費" data-en="Fee">手續費</span><span style="color:var(--yl)">1%</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--mu)" data-zh="完整性" data-en="Integrity">完整性</span><span id="cv-txt" style="color:var(--gr)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><polyline points="20 6 9 17 4 12"/></svg> Valid</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--mu)" data-zh="耗電量" data-en="Power Use">耗電量</span><span style="color:var(--gr)">0 kWh</span></div>
+        </div>
+      </div>
+
+    </div><!-- /right -->
+  </div><!-- /body -->
+</div><!-- /app -->
+
+<script>
+const socket = io();
+let lang='zh', theme='dark', me=null, rwToken='CARBON', mining=false, etypeSelected=null;
+let energyCatalog={};
+
+// ══ I18N ══
+const TX = {
+  zh:{
+    loginOk:'登入成功', mineStart:'開始挖礦', mineGo:'挖礦中...',
+    mineAgain:'再次挖礦', mineFail:'挖礦失敗',
+    mineEmpty:'Mempool 是空的，先發交易！',
+    h0:'先發送交易再挖礦', h1:n=>`${n} 筆交易等待打包`, h3:n=>`${n} 筆積壓中 — 快挖礦！`,
+    valid:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><polyline points="20 6 9 17 4 12"/></svg> 鏈有效', invalid:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> 鏈無效',
+    steps:['收集交易...','建立區塊頭...','SHA-256 雜湊...','PoA 驗證...','簽署區塊...','廣播節點...','完成！'],
+  },
+  en:{
+    loginOk:'Login successful', mineStart:'Start Mining', mineGo:'Mining...',
+    mineAgain:'Mine Again', mineFail:'Failed',
+    mineEmpty:'Mempool empty — send TXs first!',
+    h0:'Send transactions first', h1:n=>`${n} TX pending`, h3:n=>`${n} queued — mine now!`,
+    valid:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><polyline points="20 6 9 17 4 12"/></svg> Valid', invalid:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Invalid',
+    steps:['Collecting TXs...','Building header...','SHA-256 hash...','PoA verify...','Signing...','Broadcasting...','Done!'],
+  }
+};
+const t=(k,a)=>{ const v=TX[lang][k]; return typeof v==='function'?v(a):v; };
+
+function setLang(l){
+  lang=l;
+  document.documentElement.setAttribute('data-lang',l);
+  document.querySelectorAll('[data-zh],[data-en]').forEach(el=>{
+    const v=el.getAttribute('data-'+l); if(v) el.textContent=v;
+  });
+  document.getElementById('lz')?.classList.toggle('on',l==='zh');
+  document.getElementById('le')?.classList.toggle('on',l==='en');
+  document.getElementById('h-lang').textContent=l==='zh'?'EN':'中';
+  updateMpHint(parseInt(document.getElementById('mp-cnt').textContent)||0);
+  const ml=document.getElementById('mlabel');
+  if(ml&&!mining) ml.textContent=t('mineStart');
+}
+function toggleLang(){ setLang(lang==='zh'?'en':'zh'); }
+function toggleTheme(){
+  theme=theme==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',theme);
+  document.getElementById('lt')&&(document.getElementById('lt').textContent=theme==='dark'?'<span id="lt-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> <span data-zh="淺色" data-en="Light">淺色</span>':'<span id="lt-dark-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span> <span data-zh="深色" data-en="Dark">深色</span>');
+}
+
+// ══ AUTH TABS ══
+function switchAuth(pane){
+  document.querySelectorAll('.auth-tab').forEach((b,i)=>b.classList.toggle('on',i===(pane==='login'?0:1)));
+  document.querySelectorAll('.auth-pane').forEach(p=>p.classList.remove('on'));
+  document.getElementById('ap-'+pane).classList.add('on');
+}
+
+// ══ ROLES for register ══
+async function loadRoles(){
+  const r=await fetch('/api/roles'); const d=await r.json();
+  const grid=document.getElementById('reg-role-grid');
+  if(!grid) return;
+  grid.innerHTML='';
+  Object.entries(d).forEach(([k,role])=>{
+    const el=document.createElement('div');
+    el.className='rc'; el.dataset.role=k;
+    const perm=role.permission==='validator'?
+      `<span class="perm-badge perm-validator">${lang==='zh'?'可挖礦':'Can Mine'}</span>`:
+      `<span class="perm-badge perm-trader">${lang==='zh'?'交易者':'Trader'}</span>`;
+    el.innerHTML=`<div class="ri">${role.icon}</div>
+      <div class="rn" data-zh="${role.name_zh}" data-en="${role.name_en}">${role['name_'+lang]}</div>
+      <div class="rd" data-zh="${role.desc_zh}" data-en="${role.desc_en}">${role['desc_'+lang]}</div>
+      ${perm}
+      <div class="rb">
+        <span class="tag tag-c">${role.init_carbon} C</span>
+        <span class="tag tag-e">${role.init_energy} E</span>
+      </div>`;
+    el.onclick=()=>{ document.querySelectorAll('#reg-role-grid .rc').forEach(c=>c.classList.remove('on')); el.classList.add('on'); };
+    grid.appendChild(el);
+  });
+}
+
+function fillDemo(u,p){ document.getElementById('l-user').value=u; document.getElementById('l-pw').value=p; }
+
+// ══ LOGIN / REGISTER ══
+async function doLogin(){
+  const u=document.getElementById('l-user').value.trim();
+  const p=document.getElementById('l-pw').value;
+  const err=document.getElementById('l-err');
+  err.style.display='none';
+  const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+  const d=await r.json();
+  if(d.success){ me=d.user; enterApp(); }
+  else{ err.innerHTML=`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> `+(d.error||'Login failed'); err.style.display='block'; }
+}
+
+async function doRegister(){
+  const selectedRoleEl=document.querySelector('#reg-role-grid .rc.on');
+  if(!selectedRoleEl){ document.getElementById('r-err').textContent='請選擇職業'; document.getElementById('r-err').style.display='block'; return; }
+  const body={
+    username:document.getElementById('r-user').value.trim(),
+    password:document.getElementById('r-pw').value,
+    display:document.getElementById('r-name').value.trim(),
+    role:selectedRoleEl.dataset.role,
+  };
+  const err=document.getElementById('r-err'); err.style.display='none';
+  const r=await fetch('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(d.success){ me=d.user; enterApp(); }
+  else{ err.innerHTML=`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> `+(d.error||'Register failed'); err.style.display='block'; }
+}
+
+async function doLogout(){
+  await fetch('/api/auth/logout',{method:'POST'});
+  me=null; showScr('login');
+}
+
+// ══ ENTER APP ══
+function enterApp(){
+  if(!me) return;
+  // header
+  document.getElementById('h-role-icon').innerHTML=me.role_def?.svg_icon||'';
+  document.getElementById('h-role-name').textContent=me.role_def?.['name_'+lang]||me.role;
+  document.getElementById('h-role-badge').style.display='flex';
+  // user card
+  document.getElementById('uc-icon').innerHTML=me.role_def?.svg_icon||'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>';
+  document.getElementById('uc-name').textContent=me.display;
+  document.getElementById('uc-role').textContent=me.role_def?.['name_'+lang]||me.role;
+  const abDiv=document.getElementById('uc-abilities');
+  abDiv.innerHTML=(me.role_def?.abilities||[]).map(a=>`<span class="abil">${a}</span>`).join('');
+  // balance
+  updateMyBalance();
+  // permissions
+  const canMine=['validator','regulator'].includes(me.role);
+  const canMint=me.role==='regulator';
+  document.getElementById('mine-zone').style.display=canMine?'block':'none';
+  document.getElementById('mine-locked').style.display=canMine?'none':'block';
+  document.getElementById('tab-mint-btn').style.display=canMint?'inline-block':'none';
+  // energy purchase for power_company, factory, renewable_plant
+  const canBuyEnergy=(me.role_def?.abilities||[]).includes('buy_energy')||(me.role_def?.abilities||[]).includes('sell_energy');
+  document.getElementById('sec-energy').style.display=canBuyEnergy?'block':'none';
+  // populate
+  loadEnergyCatalog();
+  loadWallets();
+  showScr('app');
+}
+
+function updateMyBalance(){
+  if(!me) return;
+  fetch('/api/balance/'+encodeURIComponent(me.wallet)).then(r=>r.json()).then(d=>{
+    document.getElementById('h-carbon').textContent=Number(d.CARBON).toFixed(2);
+    document.getElementById('h-energy').textContent=Number(d.ENERGY).toFixed(2);
+    document.getElementById('uc-carbon').textContent=Number(d.CARBON).toFixed(2);
+    document.getElementById('uc-energy').textContent=Number(d.ENERGY).toFixed(2);
+  });
+}
+
+function showScr(n){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
+  document.getElementById('s-'+n).classList.add('on');
+}
+
+// ══ ENERGY CATALOG ══
+async function loadEnergyCatalog(){
+  const r=await fetch('/api/energy_catalog'); energyCatalog=await r.json();
+  const grid=document.getElementById('etype-grid');
+  if(!grid) return;
+  grid.innerHTML='';
+  Object.entries(energyCatalog).forEach(([k,cat])=>{
+    const el=document.createElement('div');
+    el.className='ec'; el.dataset.etype=k;
+    el.innerHTML=`<div class="ei">${cat.emoji}</div>
+      <div class="en" data-zh="${cat.zh}" data-en="${cat.en}">${cat[lang==='zh'?'zh':'en']}</div>
+      <div class="ef">CO₂ ${cat.co2} kg/kWh</div>`;
+    el.onclick=()=>{ document.querySelectorAll('.ec').forEach(c=>c.classList.remove('on')); el.classList.add('on'); etypeSelected=k; updateEnergyInfo(); };
+    grid.appendChild(el);
+  });
+}
+
+function updateEnergyInfo(){
+  if(!etypeSelected) return;
+  const cat=energyCatalog[etypeSelected]; if(!cat) return;
+  const amt=parseFloat(document.getElementById('e-amt').value)||100;
+  const co2=+(amt*cat.co2).toFixed(3);
+  const cr=+(amt*cat.credit).toFixed(3);
+  const el=document.getElementById('einfo'); el.style.display='block';
+  el.innerHTML=lang==='zh'
+    ? `採購 ${amt} kWh ${cat.zh}（${cat.emoji}）<br>碳排量：<b style="color:var(--yl)">${co2} kg CO₂</b><br>需消耗碳配額：<b style="color:var(--rd)">${cr} CARBON</b>`
+    : `Buy ${amt} kWh ${cat.en} (${cat.emoji})<br>CO₂ emission: <b style="color:var(--yl)">${co2} kg</b><br>Carbon quota used: <b style="color:var(--rd)">${cr} CARBON</b>`;
+}
+
+async function purchaseEnergy(){
+  const ok=document.getElementById('e-ok'), err=document.getElementById('e-err');
+  ok.style.display='none'; err.style.display='none';
+  if(!etypeSelected){ err.textContent=lang==='zh'?'請選擇能源種類':'Select energy type'; err.style.display='block'; return; }
+  const seller=document.getElementById('e-seller').value;
+  if(!seller){ err.textContent=lang==='zh'?'請選擇賣方':'Select seller'; err.style.display='block'; return; }
+  const amt=parseFloat(document.getElementById('e-amt').value)||100;
+  const cat=energyCatalog[etypeSelected];
+  const memo=lang==='zh'?`採購 ${cat.zh} ${amt} kWh`:`Purchase ${cat.en} ${amt} kWh`;
+  const r=await fetch('/api/transaction',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({receiver:seller,amount:amt,token_type:'ENERGY',memo,energy_type:etypeSelected})});
+  const d=await r.json();
+  if(d.success){
+    ok.innerHTML=`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><polyline points="20 6 9 17 4 12"/></svg> TX ${d.tx_id} — ${memo} (${lang==='zh'?'手續費':'fee'}: ${d.fee}, CO₂: ${d.carbon_offset} kg)`;
+    ok.style.display='block'; updateMyBalance();
+  } else{ err.innerHTML=`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> `+d.error; err.style.display='block'; }
+}
+
+// ══ SEND TX ══
+function syncInput(selId, inpId){ document.getElementById(inpId).value=document.getElementById(selId).value; }
+function updateFee(){
+  const amt=parseFloat(document.getElementById('tx-amt').value)||0;
+  const el=document.getElementById('fee-prev');
+  if(amt>0){
+    const fee=+(amt*.01).toFixed(4);
+    document.getElementById('fp-fee').textContent=fee;
+    document.getElementById('fp-tot').textContent=+(amt+fee).toFixed(4);
+    el.style.display='block';
+  } else el.style.display='none';
+}
+
+async function sendTx(){
+  const to=document.getElementById('tx-to-sel').value||document.getElementById('tx-to-inp').value.trim();
+  const amt=parseFloat(document.getElementById('tx-amt').value);
+  const tok=document.getElementById('tx-tok').value;
+  const memo=document.getElementById('tx-memo').value.trim();
+  const ok=document.getElementById('tx-ok'), err=document.getElementById('tx-err');
+  ok.style.display='none'; err.style.display='none';
+  if(!to||!amt){ err.textContent=lang==='zh'?'請填寫完整':'Fill all fields'; err.style.display='block'; return; }
+  const r=await fetch('/api/transaction',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({receiver:to,amount:amt,token_type:tok,memo})});
+  const d=await r.json();
+  if(d.success){
+    ok.innerHTML=`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><polyline points="20 6 9 17 4 12"/></svg> TX ${d.tx_id} ${lang==='zh'?'已廣播':'broadcast'} (fee: ${d.fee})`;
+    ok.style.display='block'; updateMyBalance();
+  } else{ err.innerHTML=`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> `+d.error; err.style.display='block'; }
+}
+
+// ══ MINT ══
+async function mintTokens(){
+  const addr=document.getElementById('mt-sel').value||document.getElementById('mt-inp').value.trim();
+  const c=parseFloat(document.getElementById('mt-c').value)||0;
+  const e=parseFloat(document.getElementById('mt-e').value)||0;
+  const r=await fetch('/api/mint',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:addr,carbon:c,energy:e})});
+  const d=await r.json();
+  const ok=document.getElementById('mt-ok');
+  ok.innerHTML=d.success?`<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\"><polyline points=\"20 6 9 17 4 12\"/></svg> Minted ${c} CARBON + ${e} ENERGY → ${addr}`:`<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\"><line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"/><line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"/></svg> ${d.error}`;
+  ok.style.display='block';
+  setTimeout(()=>ok.style.display='none',3000);
+  if(d.success) loadWallets();
+}
+
+// ══ MINING ══
+function selRw(t){
+  rwToken=t;
+  document.getElementById('rw-c').classList.toggle('on',t==='CARBON');
+  document.getElementById('rw-e').classList.toggle('on',t==='ENERGY');
+}
+function updateMpHint(n){
+  const el=document.getElementById('mp-hint'); if(!el) return;
+  el.textContent=n===0?t('h0'):n<3?t('h1',n):t('h3',n);
+}
+
+const MINE_STEPS_KEY=['steps'];
+async function startMine(){
+  if(mining) return;
+  const pnd=parseInt(document.getElementById('mp-cnt').textContent)||0;
+  if(pnd===0){
+    document.getElementById('rbox').innerHTML=`<span style="color:var(--yl)">${t('mineEmpty')}</span>`;
+    document.getElementById('mresult').style.display='block';
+    setTimeout(()=>document.getElementById('mresult').style.display='none',3000); return;
+  }
+  mining=true;
+  const btn=document.getElementById('mine-btn'),lbl=document.getElementById('mlabel');
+  const prog=document.getElementById('mprog'),fill=document.getElementById('mfill');
+  const pct=document.getElementById('mpct'),step=document.getElementById('mstep');
+  const result=document.getElementById('mresult');
+  btn.disabled=true; btn.classList.add('go'); lbl.textContent=t('mineGo');
+  prog.style.display='block'; result.style.display='none';
+
+  const steps=t('steps'); const DUR=2400; const start=Date.now();
+  await new Promise(res=>{
+    let si=0;
+    const tick=setInterval(()=>{
+      const el=Date.now()-start, p=Math.min(94,(el/DUR)*100);
+      fill.style.width=p+'%'; pct.textContent=Math.floor(p)+'%';
+      const ns=Math.floor((p/100)*steps.length);
+      if(ns!==si&&ns<steps.length){si=ns;step.textContent=steps[si];}
+      if(el>=DUR){clearInterval(tick);res();}
+    },60);
+  });
+
+  const auth=document.getElementById('mine-auth').value;
+  let data;
+  try{
+    const r=await fetch('/api/mine',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({node_id:auth,reward_token:rwToken})});
+    data=await r.json();
+  } catch(e){ data={success:false,error:String(e)}; }
+
+  fill.style.width='100%'; pct.textContent='100%';
+  step.textContent=data.success?steps[steps.length-1]:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> '+(data.error||t('mineFail'));
+  await new Promise(r=>setTimeout(r,250));
+
+  const rb=document.getElementById('rbox');
+  if(data.success){
+    const b=data.block;
+    const rwIcon=b.reward_token==='ENERGY'?`<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\"><polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/></svg>`:`<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z\"/><path d=\"M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12\"/></svg>`;
+    const rwCol=b.reward_token==='ENERGY'?'var(--yl)':'var(--gr)';
+    rb.innerHTML=`
+      <div style="font-family:'Space Mono',monospace;font-weight:700;margin-bottom:10px"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\"><polyline points=\"20 6 9 17 4 12\"/></svg> Block #${b.index} ${lang==='zh'?'出塊成功！':'Mined!'}</div>
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;margin-bottom:10px">
+        <div style="font-size:32px">${rwIcon}</div>
+        <div>
+          <div style="font-family:'Space Mono',monospace;font-size:20px;font-weight:700;color:${rwCol}">+${b.reward_amount} ${b.reward_token}</div>
+          <div style="font-size:10px;color:var(--mu)">${lang==='zh'?'挖礦獎勵':'Block reward'}</div>
+        </div>
+      </div>
+      <div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--mu);line-height:1.8">
+        <div>${lang==='zh'?'打包交易':'TX packed'}: ${b.tx_count}</div>
+        <div>${lang==='zh'?'手續費已入帳':'Fees credited'}</div>
+        <div style="word-break:break-all;margin-top:3px">${b.hash.slice(0,28)}...</div>
+      </div>`;
+    lbl.textContent=t('mineAgain');
+    updateMyBalance();
+    if(document.getElementById('tp-wallets').classList.contains('on')) loadWallets();
+  } else{
+    rb.innerHTML=`<div style="color:var(--rd)"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\"><line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"/><line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"/></svg> ${data.error||t('mineFail')}</div>`;
+    lbl.textContent=t('mineStart');
+  }
+  result.style.display='block';
+  btn.classList.remove('go'); btn.disabled=false; mining=false;
+  fetch('/api/stats').then(r=>r.json()).then(d=>{ updateMpHint(d.pending_tx); document.getElementById('mp-cnt').textContent=d.pending_tx; document.getElementById('mp-bar').style.width=Math.min(100,d.pending_tx*12)+'%'; });
+}
+
+// ══ WALLETS ══
+async function loadWallets(){
+  const r=await fetch('/api/wallets'); const d=await r.json();
+  const tb=document.getElementById('wtbody'); tb.innerHTML='';
+  d.wallets.forEach((w,i)=>{
+    const tr=document.createElement('tr');
+    const role=w.role&&w.role!=='—'?`<span class="td-r">${w.role}</span>`:'';
+    tr.innerHTML=`<td style="color:var(--mu)">${i+1}</td><td class="td-a" title="${w.address}">${w.display||w.address}</td><td>${role}</td><td class="td-c">${w.CARBON}</td><td class="td-e">${w.ENERGY}</td>`;
+    tb.appendChild(tr);
+  });
+  // populate selectors
+  const addrs=d.wallets.map(w=>({addr:w.address,disp:w.display||w.address}));
+  ['tx-to-sel','mt-sel','e-seller'].forEach(id=>{
+    const sel=document.getElementById(id); if(!sel) return;
+    const cur=sel.value;
+    sel.innerHTML=`<option value="">—</option>`+addrs.map(a=>`<option value="${a.addr}">${a.disp}</option>`).join('');
+    if(cur) sel.value=cur;
+  });
+}
+
+// ══ SOCKET ══
+socket.on('stats_update',d=>{
+  document.getElementById('s-blk').textContent=d.block_count;
+  document.getElementById('s-pnd').textContent=d.pending_tx;
+  document.getElementById('s-tc').textContent=Number(d.total_carbon).toFixed(0);
+  document.getElementById('s-te').textContent=Number(d.total_energy).toFixed(0);
+  document.getElementById('h-pending').textContent=d.pending_tx;
+  document.getElementById('mp-cnt').textContent=d.pending_tx;
+  document.getElementById('mp-bar').style.width=Math.min(100,d.pending_tx*12)+'%';
+  updateMpHint(d.pending_tx);
+  const v=d.chain_valid;
+  document.getElementById('cv-txt').textContent=v?t('valid'):t('invalid');
+  document.getElementById('cv-txt').style.color=v?'var(--gr)':'var(--rd)';
+  document.getElementById('cv-badge').innerHTML=v
+    ?`<span style="font-family:'Space Mono',monospace;font-size:9px;color:var(--gr);background:rgba(0,229,160,.08);border:1px solid rgba(0,229,160,.2);padding:2px 8px;border-radius:4px">${t('valid')}</span>`
+    :`<span style="font-family:'Space Mono',monospace;font-size:9px;color:var(--rd);background:rgba(255,77,109,.08);border:1px solid rgba(255,77,109,.2);padding:2px 8px;border-radius:4px">${t('invalid')}</span>`;
+});
+
+socket.on('chain_snapshot',d=>{
+  const f=document.getElementById('bfeed'); f.innerHTML='';
+  d.chain.forEach(b=>addBlock(b,false));
+  document.getElementById('clen').textContent=d.chain.length;
+});
+socket.on('new_block',b=>{ addBlock(b,true); document.getElementById('clen').textContent=parseInt(document.getElementById('clen').textContent)+1; });
+socket.on('new_transaction',tx=>{ addTx(tx); document.getElementById('h-pending').textContent=tx.pending_count; document.getElementById('mp-cnt').textContent=tx.pending_count; document.getElementById('mp-bar').style.width=Math.min(100,tx.pending_count*12)+'%'; updateMpHint(tx.pending_count); if(me&&(tx.sender===me.wallet||tx.receiver===me.wallet)) updateMyBalance(); });
+socket.on('peer_block',b=>addBlock(b,true));
+
+function addBlock(b,anim){
+  const f=document.getElementById('bfeed');
+  const el=document.createElement('div'); el.className='bcard';
+  if(!anim) el.style.animation='none';
+  const cnt=b.tx_count||(b.transactions?b.transactions.length:0);
+  const ri=b.reward_token==='ENERGY'?'E':'C';
+  el.innerHTML=`<div class="bh"><span class="bnum">#${b.index}</span><span class="bby"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"m14.531 12.469-5.601 5.601a5 5 0 1 1-7.07-7.07l5.6-5.602L14.531 12.47Z\"/><path d=\"m15.686 4.314-1.172 1.172 3.414 3.414 1.172-1.172c.78-.78.78-2.047 0-2.829l-.585-.585a2 2 0 0 0-2.829 0Z\"/><path d=\"m11.5 7.5 2 2\"/></svg> ${b.authority}</span></div>
+    <div class="bhash">${b.hash}</div>
+    <div class="btags"><span class="bt bt-c">${ri} +${b.reward_amount||10} ${b.reward_token||'CARBON'}</span><span class="bt bt-t">${cnt} TX</span><span class="bt-m">${b.datetime||''}</span></div>`;
+  if(anim) f.insertBefore(el,f.firstChild); else f.appendChild(el);
+}
+
+function addTx(tx){
+  const log=document.getElementById('txlog');
+  const el=document.createElement('div'); el.className='txi';
+  const isC=tx.token_type==='CARBON';
+  const et=tx.energy_type?` [${tx.energy_type}]`:'';
+  el.innerHTML=`<div class="txd ${isC?'txd-c':'txd-e'}"></div>
+    <div class="txb"><div class="txr">${tx.sender||'?'} → ${tx.receiver||'?'}</div><div class="txm">${tx.memo||''}${et}</div></div>
+    <div class="txa ${isC?'txa-c':'txa-e'}">${Number(tx.amount).toFixed(2)} ${tx.token_type}</div>`;
+  log.insertBefore(el,log.firstChild);
+  while(log.children.length>50) log.removeChild(log.lastChild);
+}
+
+function stab(n,btn){
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.tpane').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('tp-'+n).classList.add('on');
+  if(n==='wallets') loadWallets();
+}
+
+// ══ INIT ══
+loadRoles();
+document.getElementById('l-pw').addEventListener('keydown',e=>e.key==='Enter'&&doLogin());
+document.getElementById('l-user').addEventListener('keydown',e=>e.key==='Enter'&&document.getElementById('l-pw').focus());
+</script>
+</body>
+</html>

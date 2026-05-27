@@ -1,0 +1,62 @@
+version: "3.9"
+
+# GreenChain - 多節點內網部署
+# 三個 PoA 授權節點，輪流出塊
+# 啟動指令: docker-compose up --build
+
+services:
+
+  node-alpha:
+    build: .
+    container_name: greenchain-alpha
+    environment:
+      NODE_ID: "Node-Alpha"
+      NODE_PORT: "5001"
+      AUTHORITIES: "Node-Alpha,Node-Beta,Node-Gamma"
+      PEER_NODES: "http://node-beta:5002,http://node-gamma:5003"
+      AUTO_MINE: "true"
+      MINE_INTERVAL: "15"
+    ports:
+      - "5001:5001"
+    networks:
+      - greennet
+    restart: unless-stopped
+
+  node-beta:
+    build: .
+    container_name: greenchain-beta
+    environment:
+      NODE_ID: "Node-Beta"
+      NODE_PORT: "5002"
+      AUTHORITIES: "Node-Alpha,Node-Beta,Node-Gamma"
+      PEER_NODES: "http://node-alpha:5001,http://node-gamma:5003"
+      AUTO_MINE: "true"
+      MINE_INTERVAL: "15"
+    ports:
+      - "5002:5002"
+    networks:
+      - greennet
+    restart: unless-stopped
+
+  node-gamma:
+    build: .
+    container_name: greenchain-gamma
+    environment:
+      NODE_ID: "Node-Gamma"
+      NODE_PORT: "5003"
+      AUTHORITIES: "Node-Alpha,Node-Beta,Node-Gamma"
+      PEER_NODES: "http://node-alpha:5001,http://node-beta:5002"
+      AUTO_MINE: "true"
+      MINE_INTERVAL: "15"
+    ports:
+      - "5003:5003"
+    networks:
+      - greennet
+    restart: unless-stopped
+
+networks:
+  greennet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24

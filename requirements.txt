@@ -1,0 +1,6 @@
+flask>=3.0.0
+flask-socketio>=5.3.6
+requests>=2.31.0
+# eventlet 在 Windows 有相容性問題，改用 threading 模式不需要它
+# 若在 Linux/macOS 想要更高效能可選擇性安裝:
+# eventlet>=0.35.2
